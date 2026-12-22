@@ -1,0 +1,83 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "creation": "2026-12-14 12:38:44.094221",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "car",
+  "valuation_date",
+  "previous_value",
+  "valuation_rate",
+  "value_reduction",
+  "new_value",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "car",
+   "fieldtype": "Link",
+   "label": "Car",
+   "options": "Cars"
+  },
+  {
+   "fieldname": "valuation_date",
+   "fieldtype": "Date",
+   "label": "Valuation Date"
+  },
+  {
+   "fieldname": "previous_value",
+   "fieldtype": "Currency",
+   "label": "Previous Value"
+  },
+  {
+   "fieldname": "valuation_rate",
+   "fieldtype": "Percent",
+   "label": "Valuation Rate"
+  },
+  {
+   "fieldname": "value_reduction",
+   "fieldtype": "Currency",
+   "label": "Value Reduction"
+  },
+  {
+   "fieldname": "new_value",
+   "fieldtype": "Currency",
+   "label": "New Value"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-14 12:40:52.565333",
+ "modified_by": "Administrator",
+ "module": "RK Used Cars",
+ "name": "Vehicle Valuation History",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

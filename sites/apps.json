@@ -1,0 +1,61 @@
+{
+  "frappe": {
+    "resolution": {
+      "commit_hash": null,
+      "branch": null
+    },
+    "required": [],
+    "idx": 1,
+    "version": "16.61.0"
+  },
+  "erpnext": {
+    "is_repo": true,
+    "resolution": {
+      "commit_hash": "d770a3a62e21113b61c0c9fb932ad5ee236b74ef",
+      "branch": "version-16"
+    },
+    "required": [],
+    "idx": 2,
+    "version": "16.61.0"
+  },
+  "india_compliance": {
+    "is_repo": true,
+    "resolution": {
+      "commit_hash": "5cf1929a0c32fb8e3163f451d59ad0e569bed0b2",
+      "branch": "version-16"
+    },
+    "required": [],
+    "idx": 3,
+    "version": "16.11.2"
+  },
+  "shopcart": {
+    "is_repo": true,
+    "resolution": {
+      "commit_hash": "f6e3a2692e90f7ebd3468271ae8db9dfeee196af",
+      "branch": "version-16"
+    },
+    "required": [],
+    "idx": 4,
+    "version": "0.0.1"
+  },
+  "rk_cars": {
+    "is_repo": true,
+    "resolution": {
+      "commit_hash": "19d7fd0ac7404ad3ada889ccc0f40bc7830946f1",
+      "branch": "version-16"
+    },
+    "required": [],
+    "idx": 6,
+    "version": "0.0.1"
+  },
+  "parasan_management": {
+    "is_repo": true,
+    "resolution": {
+      "commit_hash": "567e1e3af98c74a76b77ea17b4ce29d4abdb40f6",
+      "branch": "version-16"
+    },
+    "required": [],
+    "idx": 7,
+    "version": "0.0.1"
+  }
+}

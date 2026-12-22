@@ -1,0 +1,15 @@
+/apps/cus_app/
+/env/
+/archived/
+/flow-server/
+/logs/*
+!/logs/.gitkeep
+/config/pids/*
+!/config/pids/.gitkeep
+/config/*.lock
+/config/uk-test-mariadb/
+/config/scheduler_process
+/sites/*
+!/sites/apps.txt
+!/sites/apps.json
+!/sites/common_site_config.json
