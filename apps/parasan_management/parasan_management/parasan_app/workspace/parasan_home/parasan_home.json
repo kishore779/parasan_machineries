@@ -1,0 +1,85 @@
+{
+ "doctype": "Workspace",
+ "name": "Parasan Home",
+ "label": "Parasan Home",
+ "title": "Parasan Home",
+ "module": "Parasan app",
+ "standard": 1,
+ "public": 1,
+ "is_hidden": 0,
+ "icon": "home",
+ "sequence_id": 1,
+ "type": "Workspace",
+ "content": "[{\"id\": \"parasan000\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\">Parasan Home</span>\", \"col\": 12}}, {\"id\": \"parasan001\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"November Net Sales\", \"col\": 3, \"label\": \"Sales This Month\"}}, {\"id\": \"parasan002\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Bank Book Balance\", \"col\": 3}}, {\"id\": \"parasan003\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Stock Value\", \"col\": 3}}, {\"id\": \"parasan004\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Money to Collect\", \"col\": 3}}, {\"id\": \"parasan005\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Money to Pay\", \"col\": 3}}, {\"id\": \"parasan006\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Low Stock\", \"col\": 3}}, {\"id\": \"parasan007\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Orders Pending Dispatch\", \"col\": 3}}, {\"id\": \"parasan008\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Service Visits This Month\", \"col\": 3}}, {\"id\": \"parasan009\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Parasan Monthly Sales\", \"col\": 12}}, {\"id\": \"parasan010\", \"type\": \"chart\", \"data\": {\"chart_name\": \"USD and EUR Exchange Rate History\", \"col\": 12}}, {\"id\": \"parasan011\", \"type\": \"custom_block\", \"data\": {\"custom_block_name\": \"Parasan Exchange Rate Status\", \"col\": 12}}, {\"id\": \"parasan012\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\">Quick Access</span>\", \"col\": 12}}, {\"id\": \"parasan013\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Machine Profit\", \"col\": 4}}, {\"id\": \"parasan014\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Reverse Charge Register\", \"col\": 4}}, {\"id\": \"parasan015\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Machine Service Visit\", \"col\": 4}}]",
+ "number_cards": [
+  {
+   "number_card_name": "November Net Sales",
+   "label": "Sales This Month"
+  },
+  {
+   "number_card_name": "Bank Book Balance",
+   "label": "Bank Book Balance"
+  },
+  {
+   "number_card_name": "Stock Value",
+   "label": "Stock Value"
+  },
+  {
+   "number_card_name": "Money to Collect",
+   "label": "Money to Collect"
+  },
+  {
+   "number_card_name": "Money to Pay",
+   "label": "Money to Pay"
+  },
+  {
+   "number_card_name": "Low Stock",
+   "label": "Low Stock"
+  },
+  {
+   "number_card_name": "Orders Pending Dispatch",
+   "label": "Orders Pending Dispatch"
+  },
+  {
+   "number_card_name": "Service Visits This Month",
+   "label": "Service Visits This Month"
+  }
+ ],
+ "charts": [
+  {
+   "chart_name": "Parasan Monthly Sales",
+   "label": "Parasan Monthly Sales"
+  },
+  {
+   "chart_name": "USD and EUR Exchange Rate History",
+   "label": "USD and EUR Exchange Rate History"
+  }
+ ],
+ "custom_blocks": [
+  {
+   "custom_block_name": "Parasan Exchange Rate Status",
+   "label": "Parasan Exchange Rate Status"
+  }
+ ],
+ "shortcuts": [
+  {
+   "label": "Machine Profit",
+   "link_to": "Machine Profit",
+   "type": "Report",
+   "report_ref_doctype": "Sales Invoice"
+  },
+  {
+   "label": "Reverse Charge Register",
+   "link_to": "Reverse Charge Register",
+   "type": "Report",
+   "report_ref_doctype": "Purchase Invoice"
+  },
+  {
+   "label": "Machine Service Visit",
+   "link_to": "Machine Service Visit",
+   "type": "DocType",
+   "doc_view": "List"
+  }
+ ],
+ "app": "parasan_management"
+}

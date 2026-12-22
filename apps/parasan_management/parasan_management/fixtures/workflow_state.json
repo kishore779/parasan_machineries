@@ -1,0 +1,38 @@
+[
+ {
+  "doctype": "Workflow State",
+  "name": "Planned",
+  "workflow_state_name": "Planned",
+  "style": "Primary"
+ },
+ {
+  "doctype": "Workflow State",
+  "name": "Visited",
+  "workflow_state_name": "Visited",
+  "style": "Warning"
+ },
+ {
+  "doctype": "Workflow State",
+  "name": "Closed",
+  "workflow_state_name": "Closed",
+  "style": "Success"
+ },
+ {
+  "doctype": "Workflow State",
+  "name": "Draft",
+  "workflow_state_name": "Draft",
+  "style": "Primary"
+ },
+ {
+  "doctype": "Workflow State",
+  "name": "Pending Director Approval",
+  "workflow_state_name": "Pending Director Approval",
+  "style": "Warning"
+ },
+ {
+  "doctype": "Workflow State",
+  "name": "Approved",
+  "workflow_state_name": "Approved",
+  "style": "Success"
+ }
+]

@@ -1,0 +1,169 @@
+[
+ {
+  "doctype": "Workflow",
+  "name": "Machine Service Visit",
+  "workflow_name": "Machine Service Visit",
+  "document_type": "Machine Service Visit",
+  "is_active": 1,
+  "workflow_state_field": "workflow_state",
+  "states": [
+   {
+    "state": "Planned",
+    "doc_status": "0",
+    "allow_edit": "Maintenance User",
+    "update_field": "status",
+    "update_value": "Planned"
+   },
+   {
+    "state": "Visited",
+    "doc_status": "0",
+    "allow_edit": "Maintenance Manager",
+    "update_field": "status",
+    "update_value": "Visited"
+   },
+   {
+    "state": "Closed",
+    "doc_status": "0",
+    "allow_edit": "Service Visit Approver",
+    "update_field": "status",
+    "update_value": "Closed"
+   }
+  ],
+  "transitions": [
+   {
+    "state": "Planned",
+    "action": "Mark Visited",
+    "next_state": "Visited",
+    "allowed": "Maintenance User",
+    "allow_self_approval": 1
+   },
+   {
+    "state": "Planned",
+    "action": "Mark Visited",
+    "next_state": "Visited",
+    "allowed": "Maintenance Manager",
+    "allow_self_approval": 1
+   },
+   {
+    "state": "Visited",
+    "action": "Close Visit",
+    "next_state": "Closed",
+    "allowed": "Director",
+    "allow_self_approval": 1
+   },
+   {
+    "state": "Visited",
+    "action": "Close Visit",
+    "next_state": "Closed",
+    "allowed": "Service Visit Approver",
+    "allow_self_approval": 1
+   }
+  ]
+ },
+ {
+  "doctype": "Workflow",
+  "name": "Purchase Order Workflow",
+  "workflow_name": "Purchase Order Workflow",
+  "document_type": "Purchase Order",
+  "is_active": 1,
+  "workflow_state_field": "workflow_state",
+  "states": [
+   {
+    "state": "Draft",
+    "doc_status": "0",
+    "allow_edit": "Accounts User"
+   },
+   {
+    "state": "Pending Director Approval",
+    "doc_status": "0",
+    "allow_edit": "Director"
+   },
+   {
+    "state": "Approved",
+    "doc_status": "1",
+    "allow_edit": "Director"
+   }
+  ],
+  "transitions": [
+   {
+    "state": "Draft",
+    "action": "Approve",
+    "next_state": "Approved",
+    "allowed": "Accounts User",
+    "condition": "doc.base_grand_total <= 100000"
+   },
+   {
+    "state": "Draft",
+    "action": "Send for Director Approval",
+    "next_state": "Pending Director Approval",
+    "allowed": "Accounts User",
+    "condition": "doc.base_grand_total > 100000"
+   },
+   {
+    "state": "Pending Director Approval",
+    "action": "Approve",
+    "next_state": "Approved",
+    "allowed": "Director"
+   },
+   {
+    "state": "Pending Director Approval",
+    "action": "Reject",
+    "next_state": "Draft",
+    "allowed": "Director"
+   }
+  ]
+ },
+ {
+  "doctype": "Workflow",
+  "name": "Quotation Discount Approval",
+  "workflow_name": "Quotation Discount Approval",
+  "document_type": "Quotation",
+  "is_active": 1,
+  "workflow_state_field": "workflow_state",
+  "states": [
+   {
+    "state": "Draft",
+    "doc_status": "0",
+    "allow_edit": "Sales User"
+   },
+   {
+    "state": "Pending Director Approval",
+    "doc_status": "0",
+    "allow_edit": "Director"
+   },
+   {
+    "state": "Approved",
+    "doc_status": "0",
+    "allow_edit": "Director"
+   }
+  ],
+  "transitions": [
+   {
+    "state": "Draft",
+    "action": "Approve",
+    "next_state": "Approved",
+    "allowed": "Sales User",
+    "condition": "doc.custom_director_approval_required == 0"
+   },
+   {
+    "state": "Draft",
+    "action": "Send for Director Approval",
+    "next_state": "Pending Director Approval",
+    "allowed": "Sales User",
+    "condition": "doc.custom_director_approval_required == 1"
+   },
+   {
+    "state": "Pending Director Approval",
+    "action": "Approve",
+    "next_state": "Approved",
+    "allowed": "Director"
+   },
+   {
+    "state": "Pending Director Approval",
+    "action": "Reject",
+    "next_state": "Draft",
+    "allowed": "Director"
+   }
+  ]
+ }
+]

@@ -1,0 +1,299 @@
+{
+ "doctype": "DocType",
+ "name": "Machine Service Visit",
+ "module": "Parasan app",
+ "custom": 0,
+ "istable": 0,
+ "editable_grid": 0,
+ "field_order": [
+  "machine_section",
+  "serial_no",
+  "customer",
+  "item_code",
+  "machine_name",
+  "company",
+  "machine_column",
+  "delivery_note",
+  "dispatch_date",
+  "warranty_expiry_date",
+  "warranty_status",
+  "visit_section",
+  "visit_date",
+  "employee",
+  "visit_type",
+  "visit_column",
+  "status",
+  "workflow_state",
+  "visit_charge",
+  "location_section",
+  "pincode",
+  "pincode_lookup_status",
+  "district",
+  "state",
+  "report_section",
+  "complaint",
+  "work_done",
+  "customer_remarks",
+  "photos",
+  "parts_used",
+  "closure_section",
+  "stock_entry",
+  "sales_invoice",
+  "closed_by",
+  "closed_on"
+ ],
+ "fields": [
+  {
+   "label": "Machine Details",
+   "fieldname": "machine_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "label": "Machine Serial Number",
+   "fieldname": "serial_no",
+   "fieldtype": "Link",
+   "options": "Serial No",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "label": "Customer",
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "label": "Machine",
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "options": "Item",
+   "read_only": 1
+  },
+  {
+   "label": "Machine Name",
+   "fieldname": "machine_name",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "label": "Company",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "read_only": 1
+  },
+  {
+   "label": "",
+   "fieldname": "machine_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "label": "Delivery Note",
+   "fieldname": "delivery_note",
+   "fieldtype": "Link",
+   "options": "Delivery Note",
+   "read_only": 1
+  },
+  {
+   "label": "Dispatch Date",
+   "fieldname": "dispatch_date",
+   "fieldtype": "Date",
+   "read_only": 1
+  },
+  {
+   "label": "Warranty Expiry Date",
+   "fieldname": "warranty_expiry_date",
+   "fieldtype": "Date",
+   "read_only": 1
+  },
+  {
+   "label": "Warranty Status",
+   "fieldname": "warranty_status",
+   "fieldtype": "Select",
+   "options": "Under Warranty\nOut of Warranty",
+   "read_only": 1
+  },
+  {
+   "label": "Visit Details",
+   "fieldname": "visit_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "label": "Visit Date",
+   "fieldname": "visit_date",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "default": "Today",
+   "in_list_view": 1
+  },
+  {
+   "label": "Assigned Employee",
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "options": "Employee",
+   "reqd": 1
+  },
+  {
+   "label": "Visit Type",
+   "fieldname": "visit_type",
+   "fieldtype": "Select",
+   "options": "\nInstallation\nService\nPreventive Maintenance\nBreakdown\nOther"
+  },
+  {
+   "label": "",
+   "fieldname": "visit_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "label": "Status",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "options": "Planned\nVisited\nClosed",
+   "default": "Planned",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "label": "Workflow State",
+   "fieldname": "workflow_state",
+   "fieldtype": "Link",
+   "options": "Workflow State",
+   "hidden": 1,
+   "read_only": 1,
+   "default": "Planned"
+  },
+  {
+   "label": "Visit Charge",
+   "fieldname": "visit_charge",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "label": "Location",
+   "fieldname": "location_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "label": "PIN Code",
+   "fieldname": "pincode",
+   "fieldtype": "Data"
+  },
+  {
+   "label": "PIN Lookup Status",
+   "fieldname": "pincode_lookup_status",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "description": "Shows whether India Post lookup succeeded. Manual district and state entry remains available."
+  },
+  {
+   "label": "District",
+   "fieldname": "district",
+   "fieldtype": "Data"
+  },
+  {
+   "label": "State",
+   "fieldname": "state",
+   "fieldtype": "Data"
+  },
+  {
+   "label": "Service Report",
+   "fieldname": "report_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "label": "Complaint",
+   "fieldname": "complaint",
+   "fieldtype": "Small Text"
+  },
+  {
+   "label": "Work Done",
+   "fieldname": "work_done",
+   "fieldtype": "Text"
+  },
+  {
+   "label": "Customer Remarks",
+   "fieldname": "customer_remarks",
+   "fieldtype": "Text"
+  },
+  {
+   "label": "Photos",
+   "fieldname": "photos",
+   "fieldtype": "Table",
+   "options": "Machine Service Photo"
+  },
+  {
+   "label": "Parts Used",
+   "fieldname": "parts_used",
+   "fieldtype": "Table",
+   "options": "Machine Service Part"
+  },
+  {
+   "label": "Closure",
+   "fieldname": "closure_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "label": "Stock Entry",
+   "fieldname": "stock_entry",
+   "fieldtype": "Link",
+   "options": "Stock Entry",
+   "read_only": 1
+  },
+  {
+   "label": "Sales Invoice",
+   "fieldname": "sales_invoice",
+   "fieldtype": "Link",
+   "options": "Sales Invoice",
+   "read_only": 1
+  },
+  {
+   "label": "Closed By",
+   "fieldname": "closed_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "label": "Closed On",
+   "fieldname": "closed_on",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Maintenance User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Maintenance Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Director",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Service Visit Approver",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  }
+ ],
+ "engine": "InnoDB",
+ "track_changes": 1,
+ "autoname": "format:MSV-{YYYY}-{#####}",
+ "naming_rule": "Expression"
+}

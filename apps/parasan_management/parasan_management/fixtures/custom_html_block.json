@@ -1,0 +1,10 @@
+[
+ {
+  "doctype": "Custom HTML Block",
+  "name": "Parasan Exchange Rate Status",
+  "private": 0,
+  "html": "<div class=\"text-muted\" role=\"status\">Loading exchange rate status\u2026</div>",
+  "script": "const status = root_element.querySelector(\"[role=status]\");\nfrappe.xcall(\"parasan_management.api.get_exchange_rates\").then(data => {\n\tconst updated = data.updated_at ? __(\"Last successful update: {0}\", [frappe.datetime.str_to_user(data.updated_at)]) : \"\";\n\tstatus.textContent = [updated, data.warning, \"Source: Frankfurter\"].filter(Boolean).join(\" \u00b7 \");\n\tif (data.stale) status.classList.add(\"text-warning\");\n}).catch(() => { status.textContent = __(\"Exchange rates unavailable.\"); });",
+  "style": "div { padding: 4px 0; font-size: 12px; }"
+ }
+]

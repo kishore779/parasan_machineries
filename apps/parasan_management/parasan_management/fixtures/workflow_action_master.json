@@ -1,0 +1,27 @@
+[
+ {
+  "doctype": "Workflow Action Master",
+  "name": "Mark Visited",
+  "workflow_action_name": "Mark Visited"
+ },
+ {
+  "doctype": "Workflow Action Master",
+  "name": "Close Visit",
+  "workflow_action_name": "Close Visit"
+ },
+ {
+  "doctype": "Workflow Action Master",
+  "name": "Approve",
+  "workflow_action_name": "Approve"
+ },
+ {
+  "doctype": "Workflow Action Master",
+  "name": "Send for Director Approval",
+  "workflow_action_name": "Send for Director Approval"
+ },
+ {
+  "doctype": "Workflow Action Master",
+  "name": "Reject",
+  "workflow_action_name": "Reject"
+ }
+]

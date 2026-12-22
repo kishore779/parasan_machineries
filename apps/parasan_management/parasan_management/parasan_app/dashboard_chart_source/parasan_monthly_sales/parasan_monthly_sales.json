@@ -1,0 +1,7 @@
+{
+ "doctype": "Dashboard Chart Source",
+ "name": "Parasan Monthly Sales",
+ "source_name": "Parasan Monthly Sales",
+ "module": "Parasan app",
+ "timeseries": 0
+}

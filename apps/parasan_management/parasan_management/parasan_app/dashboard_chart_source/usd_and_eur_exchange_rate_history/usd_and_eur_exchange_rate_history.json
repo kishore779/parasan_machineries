@@ -1,0 +1,7 @@
+{
+ "doctype": "Dashboard Chart Source",
+ "name": "USD and EUR Exchange Rate History",
+ "source_name": "USD and EUR Exchange Rate History",
+ "module": "Parasan app",
+ "timeseries": 0
+}

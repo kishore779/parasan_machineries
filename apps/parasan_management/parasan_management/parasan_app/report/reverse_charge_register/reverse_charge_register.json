@@ -1,0 +1,1 @@
+{"doctype":"Report","name":"Reverse Charge Register","report_name":"Reverse Charge Register","module":"Parasan app","ref_doctype":"Purchase Invoice","report_type":"Script Report","is_standard":"Yes","add_total_row":0,"roles":[{"role":"Accounts Manager"},{"role":"Accounts User"}]}

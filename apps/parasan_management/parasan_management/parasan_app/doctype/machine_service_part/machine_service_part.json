@@ -1,0 +1,65 @@
+{
+ "doctype": "DocType",
+ "name": "Machine Service Part",
+ "module": "Parasan app",
+ "custom": 0,
+ "istable": 1,
+ "editable_grid": 1,
+ "field_order": [
+  "item_code",
+  "item_name",
+  "warehouse",
+  "qty",
+  "rate",
+  "amount"
+ ],
+ "fields": [
+  {
+   "label": "Item Code",
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "options": "Item",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "label": "Item Name",
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "label": "Warehouse",
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "options": "Warehouse",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "label": "Quantity",
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "reqd": 1,
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "label": "Rate",
+   "fieldname": "rate",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "label": "Amount",
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "engine": "InnoDB",
+ "track_changes": 0
+}
