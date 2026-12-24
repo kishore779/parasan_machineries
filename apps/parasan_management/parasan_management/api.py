@@ -8,12 +8,14 @@ from frappe import _
 from frappe.desk.query_report import get_report_doc, run
 from frappe.model import get_permitted_fields
 from frappe.permissions import get_user_permissions
+from frappe.query_builder.functions import Sum
 from frappe.utils import add_days, flt, get_first_day, get_last_day, getdate, now_datetime, today
 
 from parasan_management.integration_log import log_api_request
 
 FX_CACHE_KEY = "parasan_home_exchange_rates"
 FX_REFRESH_KEY = "parasan_home_exchange_refresh"
+MONTHLY_SALES_ROLES = {"Sales User", "Parasan Stores", "Parasan Production"}
 
 
 def dashboard_company(company=None):
@@ -34,18 +36,22 @@ def permitted_names(doctype, filters=None, fields=()):
 	return tuple(frappe.get_list(doctype, filters=filters, pluck="name", limit=0)) or ("",)
 
 
-def sales_total(company, start, end):
-	invoices = permitted_names("Sales Invoice", {"company": company}, ("base_net_total",))
-	return flt(frappe.db.sql(
-		"""
-		SELECT IFNULL(SUM(base_net_total), 0)
-		FROM `tabSales Invoice`
-		WHERE company = %s AND docstatus = 1 AND IFNULL(is_opening, 'No') != 'Yes'
-		  AND posting_date BETWEEN %s AND %s
-		  AND name IN %s
-		""",
-		(company, start, end, invoices),
-	)[0][0])
+def sales_total(company, start, end, *, company_summary=False):
+	invoice = frappe.qb.DocType("Sales Invoice")
+	query = (
+		frappe.qb.from_(invoice)
+		.select(Sum(invoice.base_net_total))
+		.where(
+			(invoice.company == company)
+			& (invoice.docstatus == 1)
+			& ((invoice.is_opening != "Yes") | invoice.is_opening.isnull())
+			& invoice.posting_date.between(start, end)
+		)
+	)
+	if not company_summary:
+		invoices = permitted_names("Sales Invoice", {"company": company}, ("base_net_total",))
+		query = query.where(invoice.name.isin(invoices))
+	return flt(query.run()[0][0])
 
 
 def bank_balance(company, accounts):
@@ -150,9 +156,18 @@ def get_dashboard_card(filters=None):
 	if metric in ("sales", "previous_sales"):
 		month = today() if metric == "sales" else add_days(get_first_day(today()), -1)
 		start, end = get_first_day(month), get_last_day(month)
-		route_options.update(docstatus=1, is_opening="No", posting_date=["between", [str(start), str(end)]])
-		value = sales_total(company, start, end)
-		route = ["List", "Sales Invoice"]
+		# These roles can see the current company total without invoice drill-down.
+		company_summary = (
+			metric == "sales"
+			and not frappe.has_permission("Sales Invoice", "read")
+			and bool(MONTHLY_SALES_ROLES.intersection(frappe.get_roles()))
+		)
+		value = sales_total(company, start, end, company_summary=company_summary)
+		if company_summary:
+			route, route_options = None, {}
+		else:
+			route_options.update(docstatus=1, is_opening="No", posting_date=["between", [str(start), str(end)]])
+			route = ["List", "Sales Invoice"]
 	elif metric == "total_sales":
 		invoices = permitted_names("Sales Invoice", {"company": company}, ("base_net_total",))
 		value = flt(frappe.db.sql(

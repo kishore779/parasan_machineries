@@ -27,11 +27,14 @@ def mask_store_response(request, response):
 	)
 	fields.update(LOCKED_RATE_FIELDS)
 	fields.update({"avg_rate", "incoming_rate", "outgoing_rate", "valuation_rate", "rate", "amount"})
+	amount_in_words = {"in_words", "base_in_words"}
 
 	def redact(value):
 		if isinstance(value, dict):
 			for key, child in value.items():
-				if key in fields and isinstance(child, (int, float)):
+				if key in amount_in_words and isinstance(child, str):
+					value[key] = ""
+				elif key in fields and isinstance(child, (int, float)):
 					value[key] = 0
 				elif key in fields and isinstance(child, str) and child:
 					try:

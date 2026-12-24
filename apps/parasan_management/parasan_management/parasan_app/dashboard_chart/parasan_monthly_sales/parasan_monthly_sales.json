@@ -1,0 +1,33 @@
+{
+ "chart_name": "Parasan Monthly Sales",
+ "chart_type": "Custom",
+ "custom_options": "{\"fieldtype\": \"Currency\", \"currency\": \"INR\", \"height\": 250}",
+ "doctype": "Dashboard Chart",
+ "filters_json": "{}",
+ "is_public": 1,
+ "is_standard": 1,
+ "modified": "2026-12-22 13:38:45.849659",
+ "module": "Parasan app",
+ "name": "Parasan Monthly Sales",
+ "roles": [
+  {
+   "role": "Accounts User"
+  },
+  {
+   "role": "Accounts Manager"
+  },
+  {
+   "role": "Sales User"
+  },
+  {
+   "role": "Sales Manager"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "source": "Parasan Monthly Sales",
+ "timeseries": 0,
+ "type": "Bar",
+ "use_report_chart": 0
+}

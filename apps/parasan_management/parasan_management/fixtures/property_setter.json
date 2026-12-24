@@ -1,0 +1,42 @@
+[
+ {
+  "doctype": "Property Setter",
+  "name": "Purchase Order-base_in_words-permlevel",
+  "doc_type": "Purchase Order",
+  "doctype_or_field": "DocField",
+  "field_name": "base_in_words",
+  "property": "permlevel",
+  "property_type": "Int",
+  "value": "1"
+ },
+ {
+  "doctype": "Property Setter",
+  "name": "Purchase Order-in_words-permlevel",
+  "doc_type": "Purchase Order",
+  "doctype_or_field": "DocField",
+  "field_name": "in_words",
+  "property": "permlevel",
+  "property_type": "Int",
+  "value": "1"
+ },
+ {
+  "doctype": "Property Setter",
+  "name": "Purchase Receipt-base_in_words-permlevel",
+  "doc_type": "Purchase Receipt",
+  "doctype_or_field": "DocField",
+  "field_name": "base_in_words",
+  "property": "permlevel",
+  "property_type": "Int",
+  "value": "1"
+ },
+ {
+  "doctype": "Property Setter",
+  "name": "Purchase Receipt-in_words-permlevel",
+  "doc_type": "Purchase Receipt",
+  "doctype_or_field": "DocField",
+  "field_name": "in_words",
+  "property": "permlevel",
+  "property_type": "Int",
+  "value": "1"
+ }
+]

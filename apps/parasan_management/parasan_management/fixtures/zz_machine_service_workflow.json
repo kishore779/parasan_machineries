@@ -133,7 +133,7 @@
    },
    {
     "state": "Approved",
-    "doc_status": "0",
+    "doc_status": "1",
     "allow_edit": "Director"
    }
   ],
@@ -143,6 +143,7 @@
     "action": "Approve",
     "next_state": "Approved",
     "allowed": "Sales User",
+    "allow_self_approval": 1,
     "condition": "doc.custom_director_approval_required == 0"
    },
    {
@@ -150,6 +151,7 @@
     "action": "Send for Director Approval",
     "next_state": "Pending Director Approval",
     "allowed": "Sales User",
+    "allow_self_approval": 1,
     "condition": "doc.custom_director_approval_required == 1"
    },
    {

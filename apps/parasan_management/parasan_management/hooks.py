@@ -334,6 +334,14 @@ fixtures = [
 	{"dt": "Workflow", "filters": [["name", "in", ["Machine Service Visit", "Purchase Order Workflow", "Quotation Discount Approval"]]]},
 	{"dt": "Print Format", "filters": [["name", "=", "Parasan Tax Invoice"]]},
 	{
+		"dt": "Property Setter",
+		"filters": [
+			["doc_type", "in", ["Purchase Order", "Purchase Receipt"]],
+			["field_name", "in", ["in_words", "base_in_words"]],
+			["property", "=", "permlevel"],
+		],
+	},
+	{
 		"dt": "Number Card",
 		"filters": [
 			[
@@ -352,10 +360,6 @@ fixtures = [
 				],
 			]
 		],
-	},
-	{
-		"dt": "Dashboard Chart",
-		"filters": [["name", "in", ["Parasan Monthly Sales", "USD and EUR Exchange Rate History"]]],
 	},
 	{"dt": "Custom HTML Block", "filters": [["name", "=", "Parasan Exchange Rate Status"]]},
 ]

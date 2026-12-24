@@ -7,7 +7,7 @@
   "is_public": 1,
   "is_standard": 1,
   "type": "Custom",
-  "document_type": "Sales Invoice",
+  "document_type": "Company",
   "method": "parasan_management.api.get_dashboard_card",
   "filters_json": "{\"metric\": \"sales\"}",
   "dynamic_filters_json": "{\"company\": \"frappe.defaults.get_user_default(\\\"Company\\\")\"}",
