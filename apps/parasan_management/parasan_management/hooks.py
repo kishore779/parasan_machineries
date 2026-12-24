@@ -348,6 +348,7 @@ fixtures = [
 					"Low Stock",
 					"Orders Pending Dispatch",
 					"Service Visits This Month",
+					"Total Sales",
 				],
 			]
 		],

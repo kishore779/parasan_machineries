@@ -6,5 +6,7 @@ frappe.query_reports["Machine Profit"] = {
 		{fieldname: "customer", label: __("Customer"), fieldtype: "Link", options: "Customer"},
 		{fieldname: "machine", label: __("Machine"), fieldtype: "Link", options: "Item",
 			get_query: () => ({filters: {name: ["in", ["FG-MIX-100", "FG-CNV-030"]]}})}
-	]
+	],
+	tree: true,
+	initial_depth: 0
 };

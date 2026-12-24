@@ -25,10 +25,10 @@ def execute(filters=None):
 		"Sales Invoice", filters=criteria, pluck="name", limit_page_length=0, order_by="posting_date, name"
 	)
 	columns = [
+		column("invoice_or_item", "Sales Invoice / Item", "Data", width=260),
 		column("serial_no", "Machine Serial Number", "Link", "Serial No", 170),
 		column("item_code", "Item Code", "Link", "Item"),
 		column("customer", "Customer", "Link", "Customer", 180),
-		column("invoice", "Sales Invoice", "Link", "Sales Invoice", 180),
 		column("posting_date", "Invoice Date", "Date"),
 		column("selling_price", "Selling Price (INR)", "Currency", "INR"),
 		column("actual_cost", "Actual Machine Cost", "Currency", "INR"),
@@ -37,17 +37,44 @@ def execute(filters=None):
 		column("status", "Valuation / Return Status", "Data", width=300),
 	]
 	data = []
+	machine_data = []
 	for name in invoices:
 		invoice = frappe.get_doc("Sales Invoice", name)
 		if frappe.get_cached_value("Company", invoice.company, "default_currency") != "INR":
 			continue
+		invoice_rows = []
 		for item in invoice.items:
 			if item.item_code not in MACHINE_ITEMS or (filters.machine and item.item_code != filters.machine):
 				continue
-			data.extend(machine_rows(invoice, item))
-	complete = all(row["actual_cost"] is not None for row in data)
-	selling = sum(row["selling_price"] for row in data)
-	cost = sum(row["actual_cost"] or 0 for row in data) if complete else None
+			invoice_rows.extend(machine_rows(invoice, item))
+		if not invoice_rows:
+			continue
+
+		# Only machine rows contribute to profit; the parent summarizes the invoice.
+		selling = sum(row["selling_price"] for row in invoice_rows)
+		complete = all(row["actual_cost"] is not None for row in invoice_rows)
+		cost = sum(row["actual_cost"] for row in invoice_rows) if complete else None
+		profit = flt(selling - cost, 2) if complete else None
+		data.append(dict(
+			invoice_or_item=invoice.name, invoice=invoice.name, indent=0,
+			customer=invoice.customer, posting_date=invoice.posting_date,
+			selling_price=selling, actual_cost=cost, profit=profit,
+			profit_percentage=flt(profit / selling * 100, 2) if complete and selling else None,
+		))
+		data.extend(invoice_rows)
+		machine_data.extend(invoice_rows)
+
+		# Show other sold item names for context without including them in machine profit.
+		machine_codes = {row["item_code"] for row in invoice_rows}
+		for item in invoice.items:
+			if item.item_code not in machine_codes:
+				data.append(dict(
+					invoice_or_item=item.item_name or item.item_code,
+					item_code=item.item_code, invoice=invoice.name, indent=1,
+				))
+	complete = all(row["actual_cost"] is not None for row in machine_data)
+	selling = sum(row["selling_price"] for row in machine_data)
+	cost = sum(row["actual_cost"] or 0 for row in machine_data) if complete else None
 	profit = flt(selling - cost, 2) if complete else None
 	summary = [
 		{"label": _("Total Selling Price"), "value": selling, "datatype": "Currency", "currency": "INR"},
@@ -81,6 +108,8 @@ def machine_rows(invoice, item):
 		item_code=item.item_code,
 		customer=invoice.customer,
 		invoice=invoice.name,
+		invoice_or_item=item.item_name or item.item_code,
+		indent=1,
 		posting_date=invoice.posting_date,
 	)
 	# Preserve identifiable serial rows even when the quantity or cost is incomplete.

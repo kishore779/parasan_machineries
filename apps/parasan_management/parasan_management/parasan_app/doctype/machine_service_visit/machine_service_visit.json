@@ -133,6 +133,7 @@
    "fieldname": "employee",
    "fieldtype": "Link",
    "options": "Employee",
+   "ignore_user_permissions": 1,
    "reqd": 1
   },
   {

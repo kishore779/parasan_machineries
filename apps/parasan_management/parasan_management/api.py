@@ -2,13 +2,15 @@ import math
 
 import frappe
 import requests
-from datetime import date
 from erpnext import get_default_company
 from erpnext.accounts.utils import get_fiscal_year
-from erpnext.stock.reorder_item import get_items_for_reorder
 from frappe import _
-from frappe.desk.query_report import run
+from frappe.desk.query_report import get_report_doc, run
+from frappe.model import get_permitted_fields
+from frappe.permissions import get_user_permissions
 from frappe.utils import add_days, flt, get_first_day, get_last_day, getdate, now_datetime, today
+
+from parasan_management.integration_log import log_api_request
 
 FX_CACHE_KEY = "parasan_home_exchange_rates"
 FX_REFRESH_KEY = "parasan_home_exchange_refresh"
@@ -24,82 +26,117 @@ def dashboard_company(company=None):
 	return company
 
 
-def total(doctype, filters, field=None):
+def permitted_names(doctype, filters=None, fields=()):
+	"""Apply Frappe's role and document permissions before querying totals."""
 	frappe.has_permission(doctype, "read", throw=True)
-	aggregate = {"SUM": field, "as": "total"} if field else {"COUNT": "name", "as": "total"}
-	rows = frappe.get_list(doctype, filters=filters, fields=[aggregate], order_by=None)
-	return flt(rows[0].total) if rows else 0
+	if not set(fields).issubset(get_permitted_fields(doctype)):
+		frappe.throw(_("You do not have access to the requested dashboard fields."), frappe.PermissionError)
+	return tuple(frappe.get_list(doctype, filters=filters, pluck="name", limit=0)) or ("",)
+
+
+def sales_total(company, start, end):
+	invoices = permitted_names("Sales Invoice", {"company": company}, ("base_net_total",))
+	return flt(frappe.db.sql(
+		"""
+		SELECT IFNULL(SUM(base_net_total), 0)
+		FROM `tabSales Invoice`
+		WHERE company = %s AND docstatus = 1 AND IFNULL(is_opening, 'No') != 'Yes'
+		  AND posting_date BETWEEN %s AND %s
+		  AND name IN %s
+		""",
+		(company, start, end, invoices),
+	)[0][0])
+
+
+def bank_balance(company, accounts):
+	entries = permitted_names("GL Entry", {"company": company, "account": ["in", accounts]}, ("debit", "credit"))
+	return flt(frappe.db.sql(
+		"""
+		SELECT IFNULL(SUM(debit - credit), 0)
+		FROM `tabGL Entry`
+		WHERE company = %s AND is_cancelled = 0
+		  AND posting_date <= %s AND account IN %s AND name IN %s
+		""",
+		(company, today(), tuple(accounts), entries),
+	)[0][0])
 
 
 def report_rows(report, filters):
 	return [
-		row
-		for row in run(report, filters=filters, ignore_prepared_report=True, are_default_filters=False)[
-			"result"
-		]
-		if isinstance(row, dict)
+		row for row in run(report, filters=filters, ignore_prepared_report=True,
+			are_default_filters=False)["result"] if isinstance(row, dict)
 	]
 
 
 def stock_value(company):
-	filters = {"company": company, "from_date": today(), "to_date": today()}
-	warehouses = set(
-		frappe.get_list("Warehouse", filters={"company": company, "is_group": 0}, pluck="name", limit=0)
-	)
-	items = set(frappe.get_list("Item", pluck="name", limit=0))
-	rows = report_rows("Stock Balance", filters)
-	return sum(
-		flt(row.get("bal_val"))
-		for row in rows
-		if row.get("warehouse") in warehouses and row.get("item_code") in items
-	)
+	get_report_doc("Stock Balance")
+	warehouses = permitted_names("Warehouse", {"company": company, "is_group": 0})
+	items = permitted_names("Item")
+	# Bin is the current stock balance. Use the dated report if future stock entries exist.
+	if frappe.db.exists("Stock Ledger Entry", {"company": company, "posting_date": [">", today()], "is_cancelled": 0}):
+		rows = report_rows("Stock Balance", {"company": company, "from_date": today(), "to_date": today()})
+		return sum(flt(row.get("bal_val")) for row in rows
+			if row.get("warehouse") in warehouses and row.get("item_code") in items)
+	return flt(frappe.db.sql(
+		"""
+		SELECT IFNULL(SUM(stock_value), 0)
+		FROM `tabBin`
+		WHERE company = %s AND warehouse IN %s AND item_code IN %s
+		""",
+		(company, warehouses, items),
+	)[0][0])
 
 
 def outstanding(company, report, party_type):
-	filters = {"company": company, "report_date": today(), "party_type": party_type}
-	return sum(
-		flt(row.get("outstanding"))
-		for row in report_rows(report, filters)
-		if row.get("party") and row.get("voucher_no")
-	)
+	get_report_doc(report)
+	# Use the standard report when additional user permissions restrict ledger data.
+	if set(get_user_permissions(frappe.session.user)) - {"Company", "Employee"}:
+		rows = report_rows(report, {"company": company, "report_date": today(), "party_type": party_type})
+		return sum(flt(row.get("outstanding")) for row in rows
+			if row.get("party") and row.get("voucher_no"))
+	account_type = "Receivable" if party_type == "Customer" else "Payable"
+	return flt(frappe.db.sql(
+		"""
+		SELECT IFNULL(SUM(amount), 0)
+		FROM `tabPayment Ledger Entry`
+		WHERE company = %s AND account_type = %s AND party_type = %s
+		  AND posting_date <= %s AND delinked = 0
+		""",
+		(company, account_type, party_type, today()),
+	)[0][0])
 
 
 def low_stock(company):
-	# ERPNext reorders against projected quantity, including configured warehouse groups.
-	frappe.has_permission("Item", "read", throw=True)
 	frappe.has_permission("Bin", "read", throw=True)
-	warehouses = frappe.get_list(
-		"Warehouse",
-		filters={"company": company, "disabled": 0},
-		fields=["name", "lft", "rgt", "is_group"],
-		limit=0,
-	)
-	warehouse_map = {row.name: row for row in warehouses}
-	items = set(frappe.get_list("Item", filters={"disabled": 0, "is_stock_item": 1}, pluck="name", limit=0))
-	reorder = {item: rows for item, rows in get_items_for_reorder().items() if item in items}
-	if not reorder or not warehouses:
-		return []
-	bins = frappe.get_list(
-		"Bin",
-		filters={"item_code": ["in", list(reorder)], "warehouse": ["in", list(warehouse_map)]},
-		fields=["item_code", "warehouse", "projected_qty"],
-		limit=0,
-	)
-	quantities = {(row.item_code, row.warehouse): flt(row.projected_qty) for row in bins}
-	below = set()
-	for item, rows in reorder.items():
-		for row in rows:
-			warehouse = warehouse_map.get(row.warehouse_group or row.warehouse)
-			if not warehouse or row.warehouse not in warehouse_map or not flt(row.warehouse_reorder_level):
-				continue
-			projected = sum(
-				quantities.get((item, leaf.name), 0)
-				for leaf in warehouses
-				if not leaf.is_group and warehouse.lft <= leaf.lft and leaf.rgt <= warehouse.rgt
+	warehouses = permitted_names("Warehouse", {"company": company, "disabled": 0})
+	items = permitted_names("Item", {"disabled": 0, "is_stock_item": 1})
+	bins = permitted_names("Bin", {"warehouse": ["in", warehouses]}, ("projected_qty",))
+	# Group warehouses include all their permitted leaf warehouses.
+	# Variants inherit their template's reorder rows when they have none of their own.
+	return sorted(frappe.db.sql(
+		"""
+		SELECT DISTINCT item_code FROM (
+			SELECT i.name AS item_code
+			FROM `tabItem` i
+			JOIN `tabItem Reorder` ir ON ir.parent = (
+				CASE WHEN EXISTS (
+					SELECT 1 FROM `tabItem Reorder` own WHERE own.parent = i.name
+				) THEN i.name ELSE i.variant_of END
 			)
-			if projected <= flt(row.warehouse_reorder_level):
-				below.add(item)
-	return sorted(below)
+			JOIN `tabWarehouse` target ON target.name = COALESCE(NULLIF(ir.warehouse_group, ''), ir.warehouse)
+			LEFT JOIN `tabWarehouse` leaf ON leaf.lft >= target.lft AND leaf.rgt <= target.rgt
+				AND leaf.is_group = 0 AND leaf.name IN %s
+			LEFT JOIN `tabBin` b ON b.item_code = i.name AND b.warehouse = leaf.name AND b.name IN %s
+			WHERE i.name IN %s AND target.name IN %s AND ir.warehouse IN %s
+			  AND (i.end_of_life IS NULL OR i.end_of_life > %s OR i.end_of_life = '0000-00-00')
+			  AND ir.warehouse_reorder_level > 0
+			GROUP BY i.name, ir.name, ir.warehouse_reorder_level
+			HAVING IFNULL(SUM(b.projected_qty), 0) <= ir.warehouse_reorder_level
+		) low_items
+		""",
+		(warehouses, bins, items, warehouses, warehouses, today()),
+		pluck=True,
+	))
 
 
 @frappe.whitelist()
@@ -109,12 +146,25 @@ def get_dashboard_card(filters=None):
 	metric = filters.metric
 	base = {"company": company}
 	route_options = dict(base)
-	currency = metric in ("sales", "bank", "stock", "receivable", "payable")
-	if metric == "sales":
-		route_options.update(
-			docstatus=1, posting_date=["between", [str(get_first_day(today())), str(get_last_day(today()))]]
-		)
-		value = total("Sales Invoice", route_options, "base_net_total")
+	currency = metric in ("sales", "previous_sales", "total_sales", "bank", "stock", "receivable", "payable")
+	if metric in ("sales", "previous_sales"):
+		month = today() if metric == "sales" else add_days(get_first_day(today()), -1)
+		start, end = get_first_day(month), get_last_day(month)
+		route_options.update(docstatus=1, is_opening="No", posting_date=["between", [str(start), str(end)]])
+		value = sales_total(company, start, end)
+		route = ["List", "Sales Invoice"]
+	elif metric == "total_sales":
+		invoices = permitted_names("Sales Invoice", {"company": company}, ("base_net_total",))
+		value = flt(frappe.db.sql(
+			"""
+			SELECT IFNULL(SUM(base_net_total), 0)
+			FROM `tabSales Invoice`
+			WHERE company = %s AND docstatus = 1 AND IFNULL(is_opening, 'No') != 'Yes'
+			  AND posting_date <= %s AND name IN %s
+			""",
+			(company, today(), invoices),
+		)[0][0])
+		route_options.update(docstatus=1, is_opening="No", posting_date=["<=", today()])
 		route = ["List", "Sales Invoice"]
 	elif metric == "bank":
 		frappe.has_permission("GL Entry", "read", throw=True)
@@ -124,12 +174,7 @@ def get_dashboard_card(filters=None):
 			pluck="name",
 			limit=0,
 		)
-		gl_filters = dict(base, account=["in", accounts], is_cancelled=0, posting_date=["<=", today()])
-		value = (
-			total("GL Entry", gl_filters, "debit") - total("GL Entry", gl_filters, "credit")
-			if accounts
-			else 0
-		)
+		value = bank_balance(company, accounts) if accounts else 0
 		route = ["query-report", "General Ledger"]
 		route_options.update(account=accounts, from_date="1900-01-01", to_date=today())
 		if not accounts:
@@ -155,15 +200,31 @@ def get_dashboard_card(filters=None):
 		route_options = {"name": ["in", items]} if items else {"name": ["=", ""]}
 	elif metric == "dispatch":
 		route_options.update(
-			docstatus=1, per_delivered=["<", 100], status=["not in", ["Closed", "Completed"]]
+			docstatus=1, per_delivered=["<", 100], status=["not in", ["Closed", "Completed", "Cancelled"]]
 		)
-		value = total("Sales Order", route_options)
+		orders = permitted_names("Sales Order", base)
+		value = frappe.db.sql(
+			"""
+			SELECT COUNT(*) FROM `tabSales Order`
+			WHERE company = %s AND docstatus = 1
+			  AND status NOT IN ('Closed', 'Completed', 'Cancelled')
+			  AND IFNULL(per_delivered, 0) < 100 AND name IN %s
+			""",
+			(company, orders),
+		)[0][0]
 		route = ["List", "Sales Order"]
 	elif metric == "visits":
 		route_options.update(
 			visit_date=["between", [str(get_first_day(today())), str(get_last_day(today()))]]
 		)
-		value = total("Machine Service Visit", route_options)
+		visits = permitted_names("Machine Service Visit", base)
+		value = frappe.db.sql(
+			"""
+			SELECT COUNT(*) FROM `tabMachine Service Visit`
+			WHERE company = %s AND visit_date BETWEEN %s AND %s AND name IN %s
+			""",
+			(company, get_first_day(today()), get_last_day(today()), visits),
+		)[0][0]
 		route = ["List", "Machine Service Visit"]
 	else:
 		frappe.throw(_("Unknown dashboard card."))
@@ -183,65 +244,62 @@ def get_monthly_sales(filters=None, **kwargs):
 	if not fiscal_year:
 		frappe.throw(_("Configure a fiscal year for the selected company."))
 	start, end = getdate(fiscal_year[1]), min(getdate(fiscal_year[2]), getdate(today()))
+	invoices = permitted_names("Sales Invoice", {"company": company}, ("base_net_total",))
+	rows = frappe.db.sql(
+		"""
+		SELECT DATE_FORMAT(posting_date, '%%Y-%%m') AS month, SUM(base_net_total) AS total
+		FROM `tabSales Invoice`
+		WHERE company = %s AND docstatus = 1 AND IFNULL(is_opening, 'No') != 'Yes' AND name IN %s
+		  AND posting_date BETWEEN %s AND %s
+		GROUP BY DATE_FORMAT(posting_date, '%%Y-%%m')
+		ORDER BY month
+		""",
+		(company, invoices, start, end),
+		as_dict=True,
+	)
+	monthly_totals = {row.month: flt(row.total) for row in rows}
 	labels, values = [], []
 	while start <= end:
-		month_end = min(getdate(get_last_day(start)), end)
 		labels.append(start.strftime("%b %Y"))
-		values.append(
-			total(
-				"Sales Invoice",
-				{
-					"company": company,
-					"docstatus": 1,
-					"posting_date": ["between", [str(start), str(month_end)]],
-				},
-				"base_net_total",
-			)
-		)
-		start = getdate(add_days(month_end, 1))
+		values.append(monthly_totals.get(start.strftime("%Y-%m"), 0))
+		start = getdate(add_days(get_last_day(start), 1))
 	return {"labels": labels, "datasets": [{"name": _("Net Sales (INR)"), "values": values}], "type": "bar"}
 
 
 def fetch_exchange_rates():
-	end = getdate(today())
-	start = getdate(add_days(end, -29))
-	series = {}
-	for currency in ("USD", "EUR"):
-		response = requests.get(
-			"https://api.frankfurter.dev/v2/rates",
-			params={
-				"base": currency,
-				"quotes": "INR",
-				"from": str(start),
-				"to": str(end),
-			},
-			timeout=8,
-		)
+	end_date = today()
+	start_date = add_days(end_date, -29)
+	url = f"https://api.frankfurter.dev/v1/{start_date}..{end_date}"
+	params = {"base": "INR", "symbols": "USD,EUR"}
+	response = None
+	result = None
+
+	try:
+		response = requests.get(url, params=params, timeout=5)
 		response.raise_for_status()
-		rates = {}
-		for row in response.json():
-			rate = float(row["rate"])
-			day = date.fromisoformat(row["date"])
-			if (
-				row["base"] == currency
-				and row["quote"] == "INR"
-				and start <= day <= end
-				and math.isfinite(rate)
-				and rate > 0
-			):
-				rates[str(day)] = rate
-		if not rates:
+		result = response.json()
+		rates = result["rates"]
+		dates = sorted(
+			day for day, rate in rates.items()
+			if all(math.isfinite(rate[currency]) and rate[currency] > 0 for currency in ("USD", "EUR"))
+		)
+		if not dates:
 			raise ValueError("No valid Frankfurter rates")
-		series[currency] = rates
-	# Use common publication dates; weekends and holidays do not fabricate prices.
-	labels = sorted(set(series["USD"]) & set(series["EUR"]))
-	if not labels:
-		raise ValueError("No common exchange rate dates")
+		usd = [round(1 / rates[day]["USD"], 2) for day in dates]
+		eur = [round(1 / rates[day]["EUR"], 2) for day in dates]
+	except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+		log_api_request(
+			"Parasan Exchange Rate Lookup", url, params, response=response, result=result,
+			error=str(exc) or type(exc).__name__,
+		)
+		raise
+
+	log_api_request("Parasan Exchange Rate Lookup", url, params, response=response, result=result)
 	return {
-		"labels": labels,
+		"labels": dates,
 		"datasets": [
-			{"name": currency + " / INR", "values": [series[currency][day] for day in labels]}
-			for currency in ("USD", "EUR")
+			{"name": "USD / INR", "values": usd},
+			{"name": "EUR / INR", "values": eur},
 		],
 		"type": "line",
 		"updated_at": str(now_datetime()),
@@ -282,3 +340,42 @@ def get_exchange_rates(**kwargs):
 			"stale": True,
 			"warning": _("Exchange rates are currently unavailable. Please try again later."),
 		}
+
+
+@frappe.whitelist()
+def get_dashboard_data(company=None):
+	"""Return the dashboard KPIs and chart data for the selected company."""
+	company = dashboard_company(company)
+	metrics = {
+		"sales_this_month": "sales",
+		"total_sales": "total_sales",
+		"previous_month_sales": "previous_sales",
+		"money_to_collect": "receivable",
+		"money_to_pay": "payable",
+		"bank_balance": "bank",
+		"stock_value": "stock",
+		"low_stock_count": "low_stock",
+		"pending_dispatch_orders": "dispatch",
+		"service_visits_this_month": "visits",
+	}
+	kpis = {}
+	for key, metric in metrics.items():
+		kpis[key] = get_dashboard_card({"company": company, "metric": metric})["value"]
+
+	sales = get_monthly_sales({"company": company})
+	monthly_sales = [
+		{"month": month, "total": value}
+		for month, value in zip(sales["labels"], sales["datasets"][0]["values"])
+	]
+
+	exchange = get_exchange_rates()
+	datasets = exchange["datasets"]
+	fx_rates = {
+		"ok": bool(datasets),
+		"dates": exchange["labels"],
+		"usd": datasets[0]["values"] if datasets else [],
+		"eur": datasets[1]["values"] if datasets else [],
+		"stale": exchange["stale"],
+		"error": exchange["warning"],
+	}
+	return {"kpis": kpis, "monthly_sales": monthly_sales, "fx_rates": fx_rates}

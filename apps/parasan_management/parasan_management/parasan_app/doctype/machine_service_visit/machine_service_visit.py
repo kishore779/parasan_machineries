@@ -10,6 +10,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import add_months, flt, getdate, now_datetime
 
+from parasan_management.integration_log import log_api_request
+
 
 def calculate_warranty(dispatch_date, visit_date):
 	dispatch_date, visit_date = getdate(dispatch_date), getdate(visit_date)
@@ -29,7 +31,7 @@ def check_access():
 
 def machine_details(serial_no, visit_date, for_update=False):
 	serial = frappe.get_doc("Serial No", serial_no, for_update=for_update)
-	serial.check_permission("read")
+	serial.check_permission("select")
 	# The stock ledger establishes the latest effective movement, including returns.
 	rows = frappe.db.sql(
 		"""
@@ -48,7 +50,7 @@ def machine_details(serial_no, visit_date, for_update=False):
 		if rows[0].voucher_type != "Delivery Note" or rows[0].actual_qty >= 0:
 			frappe.throw(_("Serial number has no current valid Delivery Note sale."))
 		delivery = frappe.get_doc("Delivery Note", rows[0].voucher_no)
-		delivery.check_permission("read")
+		delivery.check_permission("select")
 		if (
 			delivery.docstatus != 1
 			or delivery.is_return
@@ -70,10 +72,10 @@ def machine_details(serial_no, visit_date, for_update=False):
 			 or not serial.get("custom_legacy_dispatch_date")
 		):
 			frappe.throw(_("Serial number has no valid sale or verified legacy dispatch details."))
-		frappe.get_doc("Customer", serial.customer).check_permission("read")
-		frappe.get_doc("Company", serial.company).check_permission("read")
 		customer, company = serial.customer, serial.company
 		dispatch_date, delivery_note = serial.custom_legacy_dispatch_date, None
+	frappe.get_doc("Customer", customer).check_permission("select")
+	frappe.get_doc("Company", company).check_permission("read")
 	warranty = calculate_warranty(dispatch_date, visit_date)
 	return dict(
 		customer=customer,
@@ -154,19 +156,30 @@ def get_part_details(item_code, serial_no, visit_date, qty=1):
 @frappe.whitelist()
 def lookup_pincode(pincode):
 	check_access()
-	if not re.fullmatch(r"[0-9]{6}", str(pincode)):
+	pincode = str(pincode)
+	service = "Parasan PIN Code Lookup"
+	base_url = "https://api.postalpincode.in/pincode/"
+	params = {"pincode": pincode[:64]}
+	if not re.fullmatch(r"[0-9]{6}", pincode):
+		log_api_request(service, base_url, params, error="Invalid six-digit PIN code", sent=False)
 		return {"warning": _("Enter a six-digit PIN code."), "status": _("Lookup failed: invalid PIN code. Enter district and state manually.")}
+	url = f"{base_url}{pincode}"
+	response = None
+	result = None
 	try:
-		response = requests.get(f"https://api.postalpincode.in/pincode/{pincode}", timeout=8)
+		response = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=8)
 		response.raise_for_status()
 		result = response.json()[0]
 		if result["Status"] != "Success" or not result.get("PostOffice"):
+			log_api_request(service, url, params, response=response, result=result, error="PIN code not found")
 			return {"warning": _("PIN code was not found."), "status": _("Lookup failed: PIN code not found. Enter district and state manually.")}
 		office = result["PostOffice"][0]
 		if not office.get("District") or not office.get("State"):
 			raise ValueError("Incomplete postal response")
+		log_api_request(service, url, params, response=response, result=result)
 		return {"district": office["District"], "state": office["State"], "status": _("PIN lookup successful.")}
-	except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
+	except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as exc:
+		log_api_request(service, url, params, response=response, result=result, error=str(exc) or type(exc).__name__)
 		frappe.log_error(title="Machine Service Visit PIN lookup")
 		return {"warning": _("PIN lookup unavailable. Enter district and state manually."), "status": _("Lookup failed: postal service unavailable. Enter district and state manually.")}
 
@@ -237,7 +250,7 @@ class MachineServiceVisit(Document):
 				frappe.db.get_value(
 					"Bin", {"item_code": item, "warehouse": warehouse}, "name", for_update=True
 				)
-			if get_stock_balance(item, warehouse) < qty:
+			if get_stock_balance(item, warehouse, posting_date=self.visit_date, posting_time="23:59:59") < qty:
 				frappe.throw(_("Insufficient stock of {0} in {1}.").format(item, warehouse))
 
 	def close_visit(self):
@@ -266,6 +279,8 @@ class MachineServiceVisit(Document):
 					company=self.company,
 					purpose="Material Issue",
 					stock_entry_type="Material Issue",
+					posting_date=self.visit_date,
+					set_posting_time=1,
 					custom_machine_service_visit=self.name,
 				)
 			)
@@ -300,6 +315,8 @@ class MachineServiceVisit(Document):
 				dict(
 					customer=self.customer,
 					company=self.company,
+					posting_date=self.visit_date,
+					set_posting_time=1,
 					selling_price_list=price_list,
 					currency="INR",
 					update_stock=0,

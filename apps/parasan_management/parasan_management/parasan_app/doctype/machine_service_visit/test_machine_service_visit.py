@@ -36,20 +36,33 @@ class TestMachineServiceVisit(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			calculate_warranty("2025-01-01", "2024-12-31")
 
+	@patch("parasan_management.integration_log.create_request_log")
 	@patch("requests.get")
-	def test_pincode(self, get):
+	def test_pincode(self, get, create_log):
 		get.return_value = Mock()
+		get.return_value.status_code = 200
 		get.return_value.json.return_value = [
 			{"Status": "Success", "PostOffice": [{"District": "Erode", "State": "Tamil Nadu"}]}
 		]
-		self.assertEqual(lookup_pincode("638001"), {"district": "Erode", "state": "Tamil Nadu"})
+		result = lookup_pincode("638001")
+		self.assertEqual(result["district"], "Erode")
+		self.assertEqual(result["state"], "Tamil Nadu")
+		self.assertEqual(create_log.call_args.kwargs["status"], "Completed")
+		self.assertEqual(create_log.call_args.kwargs["output"]["http_status"], 200)
 		self.assertIn("warning", lookup_pincode("123"))
+		self.assertFalse(create_log.call_args.args[0]["sent"])
+		self.assertEqual(create_log.call_args.kwargs["status"], "Failed")
+		get.assert_called_once()
 		get.return_value.json.return_value = [{"Status": "Error", "PostOffice": None}]
 		self.assertIn("warning", lookup_pincode("638001"))
+		self.assertEqual(create_log.call_args.kwargs["error"], "PIN code not found")
 		get.side_effect = requests.Timeout()
 		with patch("frappe.log_error") as log:
 			self.assertIn("warning", lookup_pincode("638001"))
 			log.assert_called_once()
+		self.assertEqual(create_log.call_args.kwargs["status"], "Failed")
+		self.assertEqual(create_log.call_args.kwargs["error"], "Timeout")
+		self.assertEqual(create_log.call_count, 4)
 
 	def test_closure_transactions(self):
 		from erpnext.setup.doctype.employee.test_employee import make_employee
